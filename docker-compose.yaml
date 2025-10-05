@@ -1,0 +1,42 @@
+name: mastra-dev
+
+x-defaults:
+  &defaults
+  init: true
+  tty: true
+  networks:
+    - mastra_network
+
+services:
+  db:
+    <<: *defaults
+    image: postgres:17-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres-user
+      POSTGRES_PASSWORD: postgres-password
+      POSTGRES_DB: postgres-db
+    volumes:
+      - ./data/db:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  mastra:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: Dockerfile-dev
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+    command: sh -c "npm i && npm run dev"
+
+networks:
+  mastra_network:
